@@ -847,7 +847,7 @@
             <span class="font-mono" style="font-size:10px; color:#d8b4fe; display:block;">CÓDIGO DA SALA (PARA ELE DIGITAR):</span>
             <span id="admin-big-code" class="room-code-value">------</span>
           </div>
-          <button onclick="copyPlainText(currentRoomId, 'Código da sala copiado! Mande para ele.')" class="btn-small purple">
+          <button onclick="copyCurrentRoomCode()" class="btn-small purple">
             Copiar Código
           </button>
         </div>
@@ -1156,6 +1156,11 @@
       box.classList.remove('hidden');
       setTimeout(() => box.classList.add('hidden'), 3200);
     }
+
+    window.copyCurrentRoomCode = function() {
+      if (!currentRoomId) return;
+      window.copyPlainText(currentRoomId, 'Código da sala copiado! Mande para ele.');
+    };
 
     window.copyPlainText = function(text, successMessage) {
       if (!text) return;
