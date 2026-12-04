@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Acadêmico - Redes de Computadores</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #020617;
+      --bg-card: #0f172a;
+      --bg-box: #020617;
+      --bg-input: #0f172a;
+      --border-subtle: #1e293b;
+      --border-input: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #22d3ee;
+      --cyan-dark: #06b6d4;
+      --purple: #c084fc;
+      --purple-dark: #9333ea;
+      --emerald: #34d399;
+      --emerald-dark: #10b981;
+      --rose: #fb7185;
+      --rose-dark: #e11d48;
+      --amber: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Linha de varredura estilo monitor de rede */
+    .scanline {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(34, 211, 238, 0.025) 50%,
+        rgba(34, 211, 238, 0.025)
+      );
+      background-size: 100% 4px;
+      z-index: 50;
+    }
+
+    /* Animações */
+    @keyframes ping {
+      75%, 100% {
+        transform: scale(1.8);
+        opacity: 0;
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      15%, 45%, 75% { transform: translateX(-8px); }
+      30%, 60%, 90% { transform: translateX(8px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(6, 182, 212, 0.45); }
+      50% { box-shadow: 0 0 32px rgba(16, 185, 129, 0.8); }
+    }
+
+    .animate-ping {
+      animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .animate-spin {
+      animation: spin 0.9s linear infinite;
+    }
+
+    .animate-pulse {
+      animation: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .animate-shake {
+      animation: shake 0.48s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    .btn-glow {
+      animation: pulseGlow 2s infinite;
+    }
+
+    /* Header Superior */
+    .topbar {
+      width: 100%;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--amber);
+      display: inline-block;
+    }
+
+    .status-dot.online {
+      background-color: var(--emerald);
+    }
+
+    .topbar-brand {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .badge-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      background: rgba(8, 51, 68, 0.65);
+      color: var(--cyan);
+    }
+
+    .badge-pill.purple {
+      border-color: rgba(192, 132, 252, 0.35);
+      background: rgba(59, 7, 100, 0.65);
+      color: #d8b4fe;
+    }
+
+    /* Container Principal */
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    /* Cards das Telas */
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .card.admin-card {
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .card.success-card {
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.65) 0%, var(--bg-card) 100%);
+      border: 2px solid rgba(16, 185, 129, 0.55);
+      text-align: center;
+    }
+
+    .card.fail-card {
+      background: linear-gradient(180deg, rgba(136, 19, 55, 0.65) 0%, var(--bg-card) 100%);
+      border: 2px solid rgba(244, 63, 94, 0.65);
+      text-align: center;
+    }
+
+    /* Tag de Seção */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--cyan);
+    }
+
+    .tag.purple {
+      background: rgba(168, 85, 247, 0.14);
+      border-color: rgba(168, 85, 247, 0.35);
+      color: #d8b4fe;
+    }
+
+    .tag.amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .tag.emerald {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+
+    .tag.rose {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+    }
+
+    /* Tipografia */
+    h1.title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    h1.title-xl {
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    p.subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .highlight-cyan {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Abas da Tela Inicial */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-box);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active-friend {
+      background: var(--purple-dark);
+      color: #ffffff;
+    }
+
+    .tab-btn.active-admin {
+      background: var(--cyan-dark);
+      color: #020617;
+    }
+
+    /* Formulários e Caixas */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input.input-field {
+      width: 100%;
+      background: var(--bg-box);
+      border: 1px solid var(--border-input);
+      border-radius: 14px;
+      padding: 13px 16px;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input.input-field:focus {
+      border-color: var(--cyan);
+    }
+
+    input.input-code {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: #d8b4fe;
+    }
+
+    input.input-grade {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .inner-box {
+      background: var(--bg-box);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .inner-box.purple-border {
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+
+    .inner-box.cyan-border {
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .inner-box.emerald-border {
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .inner-box.rose-border {
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    /* Botões */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s, opacity 0.2s, background 0.2s;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      background: #1e293b !important;
+      color: #64748b !important;
+      cursor: not-allowed;
+      box-shadow: none !important;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(90deg, #06b6d4, #2563eb);
+      color: #020617;
+    }
+
+    .btn-purple {
+      background: linear-gradient(90deg, #9333ea, #4f46e5);
+      color: #ffffff;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(90deg, #10b981, #06b6d4);
+      color: #020617;
+    }
+
+    .btn-rose {
+      background: #e11d48;
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #d8b4fe;
+      font-size: 12px;
+      padding: 11px 14px;
+      margin-top: 10px;
+    }
+
+    .btn-small {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-small.purple {
+      background: #9333ea;
+      color: #ffffff;
+    }
+
+    .btn-small.dark {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: var(--cyan);
+    }
+
+    /* Copy Row */
+    .copy-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .copy-input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 9px 12px;
+      color: #cbd5e1;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    /* Código da Sala Destaque */
+    .room-code-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(88, 28, 135, 0.25);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .room-code-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #e9d5ff;
+    }
+
+    /* Feedback do Chute */
+    .feedback-box {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border-subtle);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Sala de Espera */
+    .guess-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    .guess-badge-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--purple);
+      background: rgba(168, 85, 247, 0.15);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 6px 16px;
+      border-radius: 14px;
+    }
+
+    .terminal-box {
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    /* Nota Final Gigante */
+    .big-grade {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 6px 0;
+    }
+
+    .big-grade.emerald { color: var(--emerald); }
+    .big-grade.rose { color: var(--rose); }
+
+    .target-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: #0f172a;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    /* Comparativo e Cards de Piada */
+    .comp-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .joke-pill {
+      background: #0f172a;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .mini-card {
+      background: rgba(6, 78, 59, 0.45);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #a7f3d0;
+    }
+
+    /* Barra de Progresso */
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--bg-box);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #06b6d4, #10b981);
+      transition: width 0.45s ease;
+    }
+
+    .progress-fill.amber {
+      background: #f59e0b;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 46px;
+      height: 46px;
+      border: 4px solid rgba(34, 211, 238, 0.2);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+    }
+
+    /* Links Discretos */
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 14px;
+      display: inline-block;
+    }
+
+    .text-link:hover {
+      color: #ffffff;
+    }
+
+    .admin-links-row {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #1e293b;
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      color: #cffafe;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    /* Footer */
+    .footer {
+      width: 100%;
+      padding: 14px 16px;
+      text-align: center;
+      border-top: 1px solid #0f172a;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .footer-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+
+    .footer-btn:hover {
+      color: var(--cyan);
+      background: #0f172a;
+    }
+
+    .preview-warning {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 11px;
+      color: #fde68a;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 400px) {
+      .card { padding: 20px 16px; }
+      .big-grade { font-size: 48px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scanline sutil -->
+  <div class="scanline"></div>
+
+  <!-- Toast / Notificação Flutuante -->
+  <div id="toast-box" class="toast hidden">
+    <span id="toast-text">Copiado!</span>
+  </div>
+
+  <!-- Barra Superior -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span id="conn-dot" class="status-dot animate-ping"></span>
+      <span class="topbar-brand font-mono">SIGAA-NET // SYNC</span>
+    </div>
+    <div class="topbar-right">
+      <span id="room-badge" class="badge-pill purple font-mono hidden">SALA: ---</span>
+      <span class="badge-pill font-mono">NOTA ALVO: 6,3</span>
+    </div>
+  </header>
+
+  <!-- CONTAINER PRINCIPAL -->
+  <main class="main-wrap">
+
+    <!-- ========================================== -->
+    <!-- TELA 0: CONECTANDO AO SERVIDOR             -->
+    <!-- ========================================== -->
+    <section id="screen-boot" class="card" style="text-align:center; padding: 36px 24px;">
+      <div class="spinner animate-spin"></div>
+      <p class="font-mono" style="font-size:14px; color:var(--cyan);">Estabelecendo túnel seguro...</p>
+      <p style="font-size:12px; color:var(--text-dim); margin-top:6px;">Sincronizando camadas de rede em tempo real</p>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TELA INICIAL: ENTRAR COM CÓDIGO OU ADMIN   -->
+    <!-- ========================================== -->
+    <section id="screen-setup" class="card hidden">
+      <div class="tabs">
+        <button id="tab-join" onclick="switchStartTab('join')" class="tab-btn active-friend">
+          🎟️ TENHO O CÓDIGO
+        </button>
+        <button id="tab-create" onclick="switchStartTab('create')" class="tab-btn">
+          🛡️ CRIAR SALA (ADMIN)
+        </button>
+      </div>
+
+      <!-- ABA A: AMIGO ENTRA COM O CÓDIGO DA SALA -->
+      <div id="panel-join">
+        <div class="tag purple font-mono">
+          <span>📡 ACESSO DO ALUNO // REDES</span>
+        </div>
+        <h1 class="title">Entrar na Sala de Nota</h1>
+        <p class="subtitle">
+          Digite o <strong style="color:#fff;">Código da Sala</strong> (6 letras/números) enviado pelo seu amigo para dar seu palpite e aguardar sua nota (meta: <span class="highlight-cyan">6,3</span>).
+        </p>
+
+        <div class="form-group">
+          <label for="join-code-input" class="field-label">Código da Sala</label>
+          <input type="text" id="join-code-input" maxlength="6" placeholder="EX: CM4FL8" class="input-field input-code" />
+        </div>
+
+        <button id="btn-join-room" onclick="joinRoomByCode()" class="btn btn-purple">
+          <span>🚀 Entrar na Sala</span>
+        </button>
+      </div>
+
+      <!-- ABA B: ADMIN CRIA A SALA REMOTA -->
+      <div id="panel-create" class="hidden">
+        <div class="tag font-mono">
+          <span>🌐 MODO REMOTO // CRIAR SALA</span>
+        </div>
+        <h1 class="title">Criar Sala de Suspense</h1>
+        <p class="subtitle">
+          Gere um <strong style="color:#fff;">Código da Sala</strong> para o seu amigo registrar o chute no celular dele e você liberar a nota oficial (meta: <span class="highlight-cyan">6,3</span>) quando sair!
+        </p>
+
+        <div class="form-group">
+          <label for="friend-name" class="field-label">Nome / Apelido do Amigo</label>
+          <input type="text" id="friend-name" placeholder="Ex: Guerreiro do Cabo Azul" value="Meu Consagrado" class="input-field" />
+        </div>
+
+        <div class="form-group">
+          <label for="initial-grade-input" class="field-label">
+            Nota Oficial (Opcional agora — pode preencher depois)
+          </label>
+          <input type="text" inputmode="decimal" id="initial-grade-input" placeholder="Deixe vazio se ainda não saiu" class="input-field input-grade" style="font-size:18px; color:var(--cyan);" />
+        </div>
+
+        <button id="btn-create-room" onclick="createRemoteRoom()" class="btn btn-cyan">
+          <span>🚀 Gerar Sala e Código</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PAINEL DE CONTROLE DO ADMIN                -->
+    <!-- ========================================== -->
+    <section id="screen-admin" class="card admin-card hidden">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <div class="tag font-mono" style="margin-bottom:0;">
+          <span>🛡️ PAINEL DO ADMIN</span>
+        </div>
+        <span id="admin-room-id-label" class="font-mono" style="font-size:12px; color:var(--text-muted);">ID: ---</span>
+      </div>
+
+      <h1 class="title" style="font-size:21px;">Controle Remoto: <span id="admin-friend-name" class="highlight-cyan">Amigo</span></h1>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">
+        Mande o Código da Sala (ou o link do site hospedado) para ele no WhatsApp!
+      </p>
+
+      <!-- Aviso caso esteja no link temporário de Preview -->
+      <div id="preview-env-warning" class="preview-warning hidden">
+        ⚠️ <strong>Atenção:</strong> Você está rodando no link temporário de Preview. Para mandar ao seu amigo sem erro 404, baixe este arquivo <code>.html</code>, suba no <strong>Netlify Drop</strong> ou <strong>GitHub Pages</strong>, e mande o link público + o código abaixo!
+      </div>
+
+      <!-- Bloco de Código e Links -->
+      <div class="inner-box">
+        <div class="room-code-banner">
+          <div>
+            <span class="font-mono" style="font-size:10px; color:#d8b4fe; display:block;">CÓDIGO DA SALA (PARA ELE DIGITAR):</span>
+            <span id="admin-big-code" class="room-code-value">------</span>
+          </div>
+          <button onclick="copyPlainText(currentRoomId, 'Código da sala copiado! Mande para ele.')" class="btn-small purple">
+            Copiar Código
+          </button>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <span class="font-mono" style="font-size:11px; color:#d8b4fe;">Link direto do amigo (após hospedar):</span>
+          <div class="copy-row">
+            <input id="share-friend-url" type="text" readonly class="copy-input" />
+            <button onclick="copyUrl('share-friend-url', 'Link do amigo copiado!')" class="btn-small purple">Copiar</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="font-mono" style="font-size:11px; color:var(--cyan);">Seu link secreto de Admin (guarde para você):</span>
+          <div class="copy-row">
+            <input id="share-admin-url" type="text" readonly class="copy-input" />
+            <button onclick="copyUrl('share-admin-url', 'Link de Admin copiado!')" class="btn-small dark">Copiar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monitoramento em Tempo Real do Amigo -->
+      <div class="inner-box">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <span class="font-mono" style="font-size:11px; color:var(--text-muted);">STATUS DO AMIGO EM TEMPO REAL:</span>
+          <span class="status-dot online animate-ping" style="width:8px; height:8px;"></span>
+        </div>
+        <div style="padding:12px; border-radius:12px; background:#0f172a; border:1px solid var(--border-subtle);">
+          <p id="admin-guess-status" class="font-mono" style="font-size:12px; color:var(--amber);">⏳ Aguardando ele entrar na sala e dar o palpite...</p>
+        </div>
+      </div>
+
+      <!-- Liberação da Nota Oficial -->
+      <div class="inner-box cyan-border" style="margin-bottom:0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <label for="admin-grade-input" class="font-mono" style="font-size:11px; font-weight:700; color:var(--cyan);">
+            NOTA OFICIAL DA PROVA (ALVO: 6,3)
+          </label>
+          <span id="admin-grade-preview" class="font-mono" style="font-size:11px; color:var(--text-muted);">---</span>
+        </div>
+
+        <input type="text" inputmode="decimal" id="admin-grade-input" placeholder="Ex: 6,5 ou 4,8" class="input-field input-grade" style="margin-bottom:12px;" />
+
+        <button onclick="adminReleaseGrade()" class="btn btn-emerald">
+          <span>📡 Liberar Nota Oficial Agora!</span>
+        </button>
+
+        <div id="admin-release-status" class="hidden font-mono" style="text-align:center; font-size:12px; color:var(--emerald); margin-top:10px;">
+          ✅ Nota liberada! A tela do seu amigo já atualizou.
+        </div>
+
+        <div class="admin-links-row" style="margin-top:12px;">
+          <button onclick="adminResetGuess()" class="text-link" style="margin-top:0; color:#d8b4fe;">Resetar palpite dele</button>
+          <button onclick="adminHideGrade()" class="text-link" style="margin-top:0; color:var(--amber);">Ocultar nota novamente</button>
+        </div>
+
+        <button onclick="previewAsFriend()" class="btn btn-secondary font-mono">
+          <span>👀 Simular Tela do Amigo (Testar aqui)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ETAPA 2: PALPITE DO AMIGO                  -->
+    <!-- ========================================== -->
+    <section id="screen-guess" class="card hidden">
+      <div class="tag purple font-mono">
+        <span>🎯 ESTIMATIVA DE LATÊNCIA ACADÊMICA</span>
+      </div>
+
+      <h1 class="title">
+        E aí, <span id="guess-friend-name" class="highlight-cyan">Meu Consagrado</span>!
+      </h1>
+      <p class="subtitle">
+        Antes do servidor liberar o pacote oficial da sua prova de <strong style="color:#fff;">Redes</strong> (onde você precisa tirar a nota <span class="highlight-cyan">6,3</span>), registre seu palpite! Qual nota você acha que tirou?
+      </p>
+
+      <div class="inner-box">
+        <label for="guess-input" class="field-label font-mono">
+          > DIGITE SEU CHUTE (0,0 A 10,0):
+        </label>
+        <input type="text" inputmode="decimal" id="guess-input" placeholder="Ex: 6,3" class="input-field input-grade" />
+        
+        <div class="feedback-box">
+          <span>💬</span>
+          <span id="guess-feedback-text">Aguardando entrada na camada de aplicação...</span>
+        </div>
+      </div>
+
+      <button id="btn-submit-guess" onclick="submitGuess()" class="btn btn-purple">
+        <span>📡 Enviar Palpite e Aguardar Servidor</span>
+      </button>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ETAPA 3: SALA DE ESPERA SINCRONIZADA       -->
+    <!-- ========================================== -->
+    <section id="screen-waiting" class="card hidden" style="text-align:center;">
+      <div id="waiting-status-pill" class="tag amber font-mono">
+        <span class="status-dot animate-ping" style="width:8px; height:8px;"></span>
+        <span>AGUARDANDO LIBERAÇÃO DO PROFESSOR</span>
+      </div>
+
+      <h1 id="waiting-title" class="title">
+        Palpite Registrado no Log!
+      </h1>
+      <p id="waiting-subtitle" class="subtitle" style="font-size:13px;">
+        Mantenha esta tela aberta. Assim que a nota oficial for liberada, o botão de descriptografia será ativado automaticamente!
+      </p>
+
+      <div class="inner-box purple-border guess-summary">
+        <div>
+          <span class="font-mono" style="font-size:11px; color:#d8b4fe; display:block; font-weight:700;">SEU CHUTE OFICIAL</span>
+          <span style="font-size:12px; color:var(--text-muted);">Nota mínima necessária nesta prova: 6,3</span>
+        </div>
+        <div id="waiting-guess-display" class="guess-badge-val">
+          6,3
+        </div>
+      </div>
+
+      <div class="inner-box terminal-box">
+        <p style="color:var(--cyan);">$ traceroute -n sigaa.redes.edu.br</p>
+        <p id="terminal-line-1" style="color:var(--text-muted);">Aguardando pacote do SIGAA/Professor...</p>
+        <p id="terminal-line-2" style="color:var(--text-dim);">Pingando servidor da disciplina de Redes...</p>
+        <p id="terminal-line-3" class="animate-pulse" style="color:var(--amber);">> Status: Handshake TCP em modo HOLD...</p>
+      </div>
+
+      <button id="btn-decrypt-result" disabled onclick="startLoadingSequence()" class="btn">
+        <span>🔒 AGUARDANDO PACOTE OFICIAL...</span>
+      </button>
+
+      <button onclick="backToGuess()" class="text-link">
+        Alterar meu palpite antes da nota sair
+      </button>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- LOADING DRAMÁTICO (HANDSHAKE)              -->
+    <!-- ========================================== -->
+    <section id="screen-loading" class="card hidden" style="text-align:center; padding: 36px 24px;">
+      <div class="spinner animate-spin"></div>
+      <h2 id="loading-title" class="title" style="font-size:20px;">Enviando pacote SYN...</h2>
+      <p id="loading-subtitle" class="font-mono" style="font-size:12px; color:var(--text-muted);">Conectando ao banco de notas...</p>
+
+      <div class="progress-track">
+        <div id="loading-bar" class="progress-fill" style="width: 5%;"></div>
+      </div>
+      <span id="loading-percent" class="font-mono" style="font-size:12px; color:var(--cyan); font-weight:700;">5%</span>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- VERTENTE A: SUCESSO (NOTA >= 6,3)          -->
+    <!-- ========================================== -->
+    <section id="screen-success" class="card success-card hidden">
+      <div class="tag emerald font-mono">
+        <span>🟢 HTTP 200 OK — HANDSHAKE CONCLUÍDO</span>
+      </div>
+
+      <h1 class="title-xl">PASSOU NA PROVA! 🎉</h1>
+      <p class="subtitle" style="color:#a7f3d0; font-size:13px;">
+        Você precisava tirar a nota <strong style="color:#fff;">6,3</strong> nesta avaliação e bateu a meta com sucesso!
+      </p>
+
+      <div class="inner-box emerald-border">
+        <span class="font-mono" style="font-size:11px; color:var(--emerald); letter-spacing:0.1em; display:block;">NOTA OFICIAL RECEBIDA</span>
+        <div id="success-grade-value" class="big-grade emerald">7,5</div>
+        <span class="target-pill">Nota mínima exigida: 6,3</span>
+      </div>
+
+      <div class="inner-box">
+        <div class="comp-row">
+          <span>Seu chute: <strong id="success-guess-val" style="color:#d8b4fe;">6,0</strong></span>
+          <span>Diferença: <strong id="success-diff-val" style="color:var(--emerald);">+1,5</strong></span>
+        </div>
+        <div id="success-guess-joke" class="joke-pill" style="color:var(--cyan);">
+          🎯 Precisão cirúrgica!
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          ✅ <strong>Zero pacotes perdidos</strong> na camada de transporte!
+        </div>
+        <div class="mini-card">
+          ⚡ <strong>Ping de 1ms</strong> direto para a aprovação!
+        </div>
+      </div>
+
+      <button onclick="fireConfetti()" class="btn btn-emerald">
+        <span>🎊 Disparar Mais Confetes!</span>
+      </button>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- VERTENTE B: FALHA (NOTA < 6,3)             -->
+    <!-- ========================================== -->
+    <section id="screen-fail" class="card fail-card hidden">
+      <div class="tag rose font-mono">
+        <span>🔴 HTTP 500 — PACKET LOSS CRÍTICO</span>
+      </div>
+
+      <h1 class="title-xl">Cabo Desconectado! 🚨</h1>
+      <p class="subtitle" style="color:#fecdd3; font-size:13px;">
+        Faltaram <strong id="missing-points" style="color:#fff; text-decoration:underline;">0,5</strong> pontos para atingir a nota mínima necessária de <strong style="color:#fff;">6,3</strong> nesta avaliação.
+      </p>
+
+      <div class="inner-box rose-border">
+        <span class="font-mono" style="font-size:11px; color:var(--rose); letter-spacing:0.1em; display:block;">NOTA OFICIAL RECEBIDA</span>
+        <div id="fail-grade-value" class="big-grade rose">5,8</div>
+        <span class="target-pill">Nota necessária na prova: 6,3</span>
+      </div>
+
+      <div class="inner-box">
+        <div class="comp-row">
+          <span>Seu chute: <strong id="fail-guess-val" style="color:#d8b4fe;">6,5</strong></span>
+          <span>Diferença: <strong id="fail-diff-val" style="color:var(--rose);">-0,7</strong></span>
+        </div>
+        <div id="fail-guess-joke" class="joke-pill" style="color:var(--amber);">
+          🧭 Erro de roteamento no palpite!
+        </div>
+      </div>
+
+      <div class="inner-box rose-border" style="text-align:left; font-family:'JetBrains Mono', monospace; font-size:12px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:#e2e8f0; font-weight:700;">Arredondamento (UDP):</span>
+          <span id="udp-status-tag" style="color:var(--amber);">ENVIANDO</span>
+        </div>
+        <div class="progress-track" style="height:8px; margin:6px 0 8px;">
+          <div id="udp-bar" class="progress-fill amber" style="width: 20%;"></div>
+        </div>
+        <p id="udp-result-text" style="font-size:11px; color:var(--text-muted);">
+          Enviando datagrama de súplica ao professor...
+        </p>
+      </div>
+
+      <button id="accept-fate-btn" onclick="acceptFate()" class="btn btn-rose">
+        <span>☕ Aceitar o destino e pagar um café</span>
+      </button>
+
+      <p id="coffee-msg" class="hidden font-mono" style="margin-top:12px; font-size:12px; color:#fde68a; background:rgba(120,53,15,0.45); border:1px solid rgba(245,158,11,0.35); padding:12px; border-radius:14px;">
+        📜 Print tirado! Você agora deve oficialmente um café (ou salgado) para quem olhou sua nota!
+      </p>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="footer">
+    <button onclick="goToCreateNewRoom()" class="footer-btn">
+      ➕ Voltar ao início / Criar ou entrar em sala
+    </button>
+  </footer>
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'redes-nota-app';
+    let app, auth, db;
+    try {
+      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+      if (firebaseConfig) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      }
+    } catch (e) {
+      console.error("Erro ao configurar Firebase:", e);
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentRoomId = urlParams.get('sala');
+    let adminSecretParam = urlParams.get('admin');
+
+    let currentUser = null;
+    let roomData = null;
+    let unsubscribeRoom = null;
+    let realGrade = null;
+    let guessedGrade = null;
+    let friendName = "Meu Consagrado";
+    let friendHasRevealed = false;
+    const TARGET_GRADE = 6.3;
+    let waitingTerminalInterval = null;
+    let udpTimeout = null;
+
+    function getScreens() {
+      return {
+        boot: document.getElementById('screen-boot'),
+        setup: document.getElementById('screen-setup'),
+        admin: document.getElementById('screen-admin'),
+        guess: document.getElementById('screen-guess'),
+        waiting: document.getElementById('screen-waiting'),
+        loading: document.getElementById('screen-loading'),
+        success: document.getElementById('screen-success'),
+        fail: document.getElementById('screen-fail')
+      };
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const txt = document.getElementById('toast-text');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    window.copyPlainText = function(text, successMessage) {
+      if (!text) return;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMessage);
+      } catch (e) {
+        showToast("Copie o código manualmente: " + text);
+      }
+      document.body.removeChild(temp);
+    };
+
+    window.copyUrl = function(inputId, successMessage) {
+      const inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      inputEl.select();
+      inputEl.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(successMessage);
+      } catch (e) {
+        showToast("Selecione e copie manualmente.");
+      }
+    };
+
+    function parseBrazilianNumber(str) {
+      if (str === null || str === undefined || String(str).trim() === '') return NaN;
+      const normalized = String(str).trim().replace(',', '.');
+      const val = parseFloat(normalized);
+      if (isNaN(val)) return NaN;
+      return Math.min(10, Math.max(0, val));
+    }
+
+    function getCleanBaseUrl() {
+      const href = window.location.href.split('?')[0].split('#')[0];
+      if (href.startsWith('blob:')) {
+        return href.replace(/^blob:/, '');
+      }
+      return href;
+    }
+
+    function safeUpdateUrl(queryString) {
+      try {
+        if (!window.location.protocol.startsWith('blob')) {
+          const target = queryString ? `${getCleanBaseUrl()}?${queryString}` : getCleanBaseUrl();
+          window.history.pushState({}, '', target);
+        }
+      } catch (e) {}
+    }
+
+    function formatGrade(num) {
+      return Number(num).toFixed(1).replace('.', ',');
+    }
+
+    function showScreen(screenKey) {
+      const screens = getScreens();
+      Object.values(screens).forEach(el => {
+        if (el) el.classList.add('hidden');
+      });
+      if (screens[screenKey]) {
+        screens[screenKey].classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.switchStartTab = function(tab) {
+      const tabJoin = document.getElementById('tab-join');
+      const tabCreate = document.getElementById('tab-create');
+      const panelJoin = document.getElementById('panel-join');
+      const panelCreate = document.getElementById('panel-create');
+
+      if (tab === 'join') {
+        tabJoin.className = 'tab-btn active-friend';
+        tabCreate.className = 'tab-btn';
+        panelJoin.classList.remove('hidden');
+        panelCreate.classList.add('hidden');
+      } else {
+        tabJoin.className = 'tab-btn';
+        tabCreate.className = 'tab-btn active-admin';
+        panelJoin.classList.add('hidden');
+        panelCreate.classList.remove('hidden');
+      }
+    };
+
+    function generateId(length = 6) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let result = '';
+      for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
+
+    function getRoomDocRef(roomId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+    }
+
+    async function initAuth() {
+      if (!auth) {
+        showScreen('setup');
+        return;
+      }
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+        const dot = document.getElementById('conn-dot');
+        if (dot) dot.classList.add('online');
+      } catch (err) {
+        console.error("Erro na autenticação:", err);
+      }
+    }
+
+    window.joinRoomByCode = async function() {
+      const input = document.getElementById('join-code-input');
+      const code = (input ? input.value : '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast("Digite o código de 6 letras da sala!");
+        return;
+      }
+      if (!currentUser || !db) {
+        showToast("Conectando ao servidor, tente novamente...");
+        return;
+      }
+
+      const btn = document.getElementById('btn-join-room');
+      btn.disabled = true;
+      btn.innerHTML = "<span>⏳ Buscando sala...</span>";
+
+      try {
+        const snap = await getDoc(getRoomDocRef(code));
+        if (!snap.exists()) {
+          showToast("Sala não encontrada! Confira as 6 letras.");
+          return;
+        }
+        currentRoomId = code;
+        adminSecretParam = null;
+        safeUpdateUrl(`sala=${currentRoomId}`);
+        const badge = document.getElementById('room-badge');
+        if (badge) {
+          badge.textContent = `SALA: ${currentRoomId}`;
+          badge.classList.remove('hidden');
+        }
+        subscribeToRoom(currentRoomId);
+      } catch (e) {
+        showToast("Erro ao buscar a sala.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>🚀 Entrar na Sala</span>";
+      }
+    };
+
+    window.createRemoteRoom = async function() {
+      if (!currentUser || !db) {
+        showToast("Aguarde a conexão com o servidor...");
+        return;
+      }
+      const btn = document.getElementById('btn-create-room');
+      btn.disabled = true;
+      btn.innerHTML = "<span>⏳ Criando sala...</span>";
+
+      try {
+        const nameInput = document.getElementById('friend-name').value.trim();
+        const initialGradeVal = parseBrazilianNumber(document.getElementById('initial-grade-input').value);
+        const newRoomId = generateId(6);
+        const newAdminSecret = generateId(8);
+        const hasInitialGrade = !isNaN(initialGradeVal);
+
+        const payload = {
+          friendName: nameInput || "Meu Consagrado",
+          adminSecret: newAdminSecret,
+          guess: null,
+          realGrade: hasInitialGrade ? initialGradeVal : null,
+          isReleased: hasInitialGrade,
+          createdAt: Date.now()
+        };
+
+        await setDoc(getRoomDocRef(newRoomId), payload);
+        safeUpdateUrl(`sala=${newRoomId}&admin=${newAdminSecret}`);
+
+        currentRoomId = newRoomId;
+        adminSecretParam = newAdminSecret;
+
+        const badge = document.getElementById('room-badge');
+        if (badge) {
+          badge.textContent = `SALA: ${currentRoomId}`;
+          badge.classList.remove('hidden');
+        }
+
+        subscribeToRoom(newRoomId);
+      } catch (err) {
+        console.error("Erro ao criar sala:", err);
+        showToast("Falha ao criar sala. Tente novamente.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>🚀 Gerar Sala e Código</span>";
+      }
+    };
+
+    function subscribeToRoom(roomId) {
+      if (unsubscribeRoom) unsubscribeRoom();
+      unsubscribeRoom = onSnapshot(getRoomDocRef(roomId), (snap) => {
+        if (!snap.exists()) {
+          showToast("Sala não encontrada!");
+          showScreen('setup');
+          return;
+        }
+        roomData = snap.data();
+        friendName = roomData.friendName || "Meu Consagrado";
+        guessedGrade = roomData.guess !== null && roomData.guess !== undefined ? Number(roomData.guess) : null;
+        realGrade = roomData.realGrade !== null && roomData.realGrade !== undefined ? Number(roomData.realGrade) : null;
+
+        const isAdmin = adminSecretParam && adminSecretParam === roomData.adminSecret;
+        if (isAdmin) {
+          renderAdminView();
+        } else {
+          renderFriendView();
+        }
+      }, (error) => {
+        console.error("Erro no listener em tempo real:", error);
+      });
+    }
+
+    function renderAdminView() {
+      showScreen('admin');
+      const baseUrl = getCleanBaseUrl();
+      document.getElementById('share-friend-url').value = `${baseUrl}?sala=${currentRoomId}`;
+      document.getElementById('share-admin-url').value = `${baseUrl}?sala=${currentRoomId}&admin=${roomData.adminSecret}`;
+      document.getElementById('admin-room-id-label').textContent = `ID: ${currentRoomId}`;
+      document.getElementById('admin-big-code').textContent = currentRoomId;
+      document.getElementById('admin-friend-name').textContent = friendName;
+
+      // Alerta visual se estiver rodando no Preview interno do Gemini
+      const warnBox = document.getElementById('preview-env-warning');
+      if (warnBox) {
+        if (window.location.href.includes('googleusercontent.com') || window.location.protocol.startsWith('blob')) {
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      }
+
+      const statusEl = document.getElementById('admin-guess-status');
+      if (guessedGrade !== null) {
+        statusEl.style.color = 'var(--emerald)';
+        statusEl.innerHTML = `✅ Ele já chutou a nota: <strong style="font-size:15px;">${formatGrade(guessedGrade)}</strong>!`;
+      } else {
+        statusEl.style.color = 'var(--amber)';
+        statusEl.textContent = "⏳ Aguardando ele entrar na sala e dar o palpite...";
+      }
+
+      const adminGradeInput = document.getElementById('admin-grade-input');
+      if (realGrade !== null && document.activeElement !== adminGradeInput && adminGradeInput.value === '') {
+        adminGradeInput.value = formatGrade(realGrade);
+      }
+
+      const releaseStatus = document.getElementById('admin-release-status');
+      if (roomData.isReleased && realGrade !== null) {
+        releaseStatus.classList.remove('hidden');
+        releaseStatus.textContent = `✅ Nota ${formatGrade(realGrade)} liberada para ele!`;
+      } else {
+        releaseStatus.classList.add('hidden');
+      }
+    }
+
+    window.adminReleaseGrade = async function() {
+      const val = parseBrazilianNumber(document.getElementById('admin-grade-input').value);
+      if (isNaN(val)) {
+        showToast("Digite uma nota oficial válida entre 0,0 e 10,0!");
+        return;
+      }
+      if (!currentUser || !currentRoomId) return;
+      try {
+        await updateDoc(getRoomDocRef(currentRoomId), {
+          realGrade: val,
+          isReleased: true
+        });
+        showToast(`Nota ${formatGrade(val)} liberada!`);
+      } catch (e) {
+        showToast("Erro ao atualizar nota.");
+      }
+    };
+
+    window.adminResetGuess = async function() {
+      if (!currentUser || !currentRoomId) return;
+      await updateDoc(getRoomDocRef(currentRoomId), { guess: null });
+      showToast("Palpite resetado.");
+    };
+
+    window.adminHideGrade = async function() {
+      if (!currentUser || !currentRoomId) return;
+      await updateDoc(getRoomDocRef(currentRoomId), { isReleased: false });
+      showToast("Nota ocultada novamente.");
+    };
+
+    window.previewAsFriend = function() {
+      if (!roomData) return;
+      adminSecretParam = null;
+      renderFriendView();
+      showToast("Modo visualização do amigo ativado!");
+    };
+
+    function renderFriendView() {
+      if (friendHasRevealed && roomData.isReleased && realGrade !== null) {
+        renderFinalOutcome();
+        return;
+      }
+
+      if (guessedGrade === null) {
+        document.getElementById('guess-friend-name').textContent = friendName;
+        showScreen('guess');
+        return;
+      }
+
+      showScreen('waiting');
+      document.getElementById('waiting-guess-display').textContent = formatGrade(guessedGrade);
+
+      const pill = document.getElementById('waiting-status-pill');
+      const title = document.getElementById('waiting-title');
+      const subtitle = document.getElementById('waiting-subtitle');
+      const btn = document.getElementById('btn-decrypt-result');
+
+      if (roomData.isReleased && realGrade !== null) {
+        stopWaitingTerminal();
+        pill.className = "tag emerald font-mono";
+        pill.innerHTML = `<span class="status-dot online animate-ping" style="width:8px; height:8px;"></span><span>PACOTE OFICIAL RECEBIDO!</span>`;
+        title.textContent = "A Nota Oficial Saiu! 🚨";
+        subtitle.textContent = "O servidor recebeu o pacote criptografado da sua nota. Toque abaixo para abrir!";
+
+        document.getElementById('terminal-line-1').textContent = "1  sigaa.redes.edu.br  1.2 ms  [200 OK]";
+        document.getElementById('terminal-line-2').textContent = "Pacote de nota autenticado com sucesso!";
+        document.getElementById('terminal-line-3').style.color = "var(--emerald)";
+        document.getElementById('terminal-line-3').textContent = "> PRONTO PARA DESCRIPTOGRAFAR!";
+
+        btn.disabled = false;
+        btn.className = "btn btn-emerald btn-glow";
+        btn.innerHTML = "<span>🔓 DESCRIPTOGRAFAR NOTA AGORA</span>";
+      } else {
+        pill.className = "tag amber font-mono";
+        pill.innerHTML = `<span class="status-dot animate-ping" style="width:8px; height:8px;"></span><span>AGUARDANDO LIBERAÇÃO DO PROFESSOR</span>`;
+        title.textContent = "Palpite Registrado no Log!";
+        subtitle.textContent = "Mantenha esta tela aberta. Assim que a nota oficial for liberada, o botão abaixo será ativado sozinho!";
+
+        btn.disabled = true;
+        btn.className = "btn";
+        btn.innerHTML = "<span>🔒 AGUARDANDO PACOTE OFICIAL...</span>";
+        startWaitingTerminal();
+      }
+    }
+
+    function startWaitingTerminal() {
+      stopWaitingTerminal();
+      const l1 = document.getElementById('terminal-line-1');
+      const l2 = document.getElementById('terminal-line-2');
+      const l3 = document.getElementById('terminal-line-3');
+      if (!l1 || !l2 || !l3) return;
+      const logs = [
+        ["1  gateway-campus.local  2.1 ms", "Verificando fila de correção do professor...", "> Status: Socket aberto escutando porta 6300..."],
+        ["2  roteador-core.redes   5.8 ms", "Consultando tabela ARP da turma...", "> Status: Aguardando commit da nota oficial..."],
+        ["3  firewall-sigaa.edu   11.4 ms", "Pacote de palpite salvo na nuvem!", "> Status: Sincronizado em tempo real..."]
+      ];
+      let step = 0;
+      waitingTerminalInterval = setInterval(() => {
+        const current = logs[step % logs.length];
+        l1.textContent = current[0];
+        l2.textContent = current[1];
+        l3.style.color = "var(--amber)";
+        l3.textContent = current[2];
+        step++;
+      }, 2400);
+    }
+
+    function stopWaitingTerminal() {
+      if (waitingTerminalInterval) {
+        clearInterval(waitingTerminalInterval);
+        waitingTerminalInterval = null;
+      }
+    }
+
+    window.submitGuess = async function() {
+      const val = parseBrazilianNumber(document.getElementById('guess-input').value);
+      if (isNaN(val)) {
+        showToast("Digite um palpite válido entre 0,0 e 10,0!");
+        return;
+      }
+      if (!currentUser || !currentRoomId) return;
+      const btn = document.getElementById('btn-submit-guess');
+      btn.disabled = true;
+      btn.innerHTML = "<span>⏳ Enviando palpite...</span>";
+      try {
+        await updateDoc(getRoomDocRef(currentRoomId), { guess: val });
+      } catch (e) {
+        showToast("Erro ao salvar palpite.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>📡 Enviar Palpite e Aguardar Servidor</span>";
+      }
+    };
+
+    window.backToGuess = async function() {
+      if (!currentUser || !currentRoomId) return;
+      if (roomData && roomData.isReleased) {
+        showToast("A nota já saiu! Não dá mais para mudar o chute 😉");
+        return;
+      }
+      await updateDoc(getRoomDocRef(currentRoomId), { guess: null });
+    };
+
+    window.startLoadingSequence = function() {
+      if (realGrade === null) return;
+      stopWaitingTerminal();
+      showScreen('loading');
+
+      const bar = document.getElementById('loading-bar');
+      const percent = document.getElementById('loading-percent');
+      const title = document.getElementById('loading-title');
+      const subtitle = document.getElementById('loading-subtitle');
+
+      const steps = [
+        { p: 25, t: "Enviando pacote SYN...", s: "Abrindo socket com o servidor..." },
+        { p: 58, t: "Calculando Checksum CRC-32...", s: "Conferindo se atingiu a nota 6,3..." },
+        { p: 88, t: "Comparando chute vs. nota real...", s: "Descriptografando payload final..." },
+        { p: 100, t: "Pacote recebido!", s: "Renderizando veredito..." }
+      ];
+
+      let i = 0;
+      const timer = setInterval(() => {
+        if (i < steps.length) {
+          bar.style.width = steps[i].p + "%";
+          percent.textContent = steps[i].p + "%";
+          title.textContent = steps[i].t;
+          subtitle.textContent = steps[i].s;
+          i++;
+        } else {
+          clearInterval(timer);
+          friendHasRevealed = true;
+          renderFinalOutcome();
+        }
+      }, 550);
+    };
+
+    function getGuessComparisonJoke(guess, actual) {
+      const diff = actual - guess;
+      const absDiff = Math.abs(diff);
+      if (absDiff < 0.05) return "🤯 NA MOSCA! Você acertou exatamente o valor na mosca (0,0 de erro)!";
+      if (absDiff <= 0.4) return `🎯 Precisão cirúrgica! Errou por apenas ${formatGrade(absDiff)} ponto.`;
+      if (diff > 0.4) return `😎 Modo humilde ativado! Você subestimou e tirou ${formatGrade(diff)} a mais do que chutou.`;
+      return `📉 Otimismo acima da banda! O chute veio ${formatGrade(absDiff)} acima da nota real.`;
+    }
+
+    function renderFinalOutcome() {
+      const passed = realGrade >= TARGET_GRADE;
+      const formattedReal = formatGrade(realGrade);
+      const formattedGuess = formatGrade(guessedGrade !== null ? guessedGrade : 0);
+      const diff = realGrade - (guessedGrade !== null ? guessedGrade : 0);
+      const formattedDiff = (diff >= 0 ? "+" : "-") + formatGrade(Math.abs(diff));
+      const jokeText = getGuessComparisonJoke(guessedGrade !== null ? guessedGrade : 0, realGrade);
+
+      if (passed) {
+        document.getElementById('success-grade-value').textContent = formattedReal;
+        document.getElementById('success-guess-val').textContent = formattedGuess;
+        document.getElementById('success-diff-val').textContent = formattedDiff;
+        document.getElementById('success-guess-joke').textContent = jokeText;
+        showScreen('success');
+        fireConfetti();
+      } else {
+        const missing = (TARGET_GRADE - realGrade).toFixed(1).replace('.', ',');
+        document.getElementById('missing-points').textContent = missing;
+        document.getElementById('fail-grade-value').textContent = formattedReal;
+        document.getElementById('fail-guess-val').textContent = formattedGuess;
+        document.getElementById('fail-diff-val').textContent = formattedDiff;
+        document.getElementById('fail-guess-joke').textContent = jokeText;
+
+        const failCard = document.getElementById('screen-fail');
+        failCard.classList.remove('animate-shake');
+        void failCard.offsetWidth;
+        failCard.classList.add('animate-shake');
+
+        showScreen('fail');
+
+        const udpBar = document.getElementById('udp-bar');
+        const udpTag = document.getElementById('udp-status-tag');
+        const udpText = document.getElementById('udp-result-text');
+
+        udpBar.style.width = "25%";
+        udpTag.textContent = "ENVIANDO";
+        udpTag.style.color = "var(--amber)";
+        udpText.textContent = "Enviando datagrama de súplica ao professor...";
+
+        if (udpTimeout) clearTimeout(udpTimeout);
+        udpTimeout = setTimeout(() => {
+          udpBar.style.width = "100%";
+          udpTag.textContent = "DROPPED";
+          udpTag.style.color = "var(--rose)";
+          udpText.textContent = "❌ Timeout! O firewall do professor descartou o pacote de arredondamento.";
+        }, 1600);
+      }
+    }
+
+    window.fireConfetti = function() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } });
+      }
+    };
+
+    window.acceptFate = function() {
+      const btn = document.getElementById('accept-fate-btn');
+      const msg = document.getElementById('coffee-msg');
+      btn.innerHTML = "<span>✅ Destino Aceito com Sucesso!</span>";
+      btn.style.background = "#1e293b";
+      msg.classList.remove('hidden');
+    };
+
+    window.goToCreateNewRoom = function() {
+      if (unsubscribeRoom) unsubscribeRoom();
+      currentRoomId = null;
+      adminSecretParam = null;
+      friendHasRevealed = false;
+      const badge = document.getElementById('room-badge');
+      if (badge) badge.classList.add('hidden');
+      safeUpdateUrl('');
+      showScreen('setup');
+    };
+
+    function attachInputListeners() {
+      const adminGradeInput = document.getElementById('admin-grade-input');
+      const adminGradePreview = document.getElementById('admin-grade-preview');
+      if (adminGradeInput && adminGradePreview) {
+        adminGradeInput.addEventListener('input', () => {
+          const val = parseBrazilianNumber(adminGradeInput.value);
+          if (isNaN(val)) {
+            adminGradePreview.textContent = '---';
+            adminGradePreview.style.color = 'var(--text-muted)';
+          } else if (val >= TARGET_GRADE) {
+            adminGradePreview.textContent = '🟢 Bateu 6,3 (Sucesso)';
+            adminGradePreview.style.color = 'var(--emerald)';
+          } else {
+            adminGradePreview.textContent = '🔴 Abaixo de 6,3 (Falha)';
+            adminGradePreview.style.color = 'var(--rose)';
+          }
+        });
+      }
+
+      const guessInput = document.getElementById('guess-input');
+      const guessFeedbackText = document.getElementById('guess-feedback-text');
+      if (guessInput && guessFeedbackText) {
+        guessInput.addEventListener('input', () => {
+          const val = parseBrazilianNumber(guessInput.value);
+          if (isNaN(val)) {
+            guessFeedbackText.textContent = "Aguardando entrada na camada de aplicação...";
+          } else if (val < 4.0) {
+            guessFeedbackText.textContent = "💀 Modo pessimista extremo! Se tirar mais que isso já é lucro.";
+          } else if (val < 6.3) {
+            guessFeedbackText.textContent = "😬 Chutando abaixo dos 6,3 necessários? Já vai preparando o PIX do café...";
+          } else if (val === 6.3) {
+            guessFeedbackText.textContent = "🎯 6,3 cravado! Vivendo perigosamente na borda do roteador!";
+          } else if (val <= 8.5) {
+            guessFeedbackText.textContent = "😎 Confiante na largura de banda! Vamos ver se o professor concorda.";
+          } else {
+            guessFeedbackText.textContent = "🚀 Ousadia nível fibra óptica! Será que vem essa nota?";
+          }
+        });
+      }
+    }
+
+    async function initApp() {
+      attachInputListeners();
+      await initAuth();
+      if (currentRoomId) {
+        currentRoomId = currentRoomId.toUpperCase();
+        const badge = document.getElementById('room-badge');
+        if (badge) {
+          badge.textContent = `SALA: ${currentRoomId}`;
+          badge.classList.remove('hidden');
+        }
+        subscribeToRoom(currentRoomId);
+      } else {
+        showScreen('setup');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
