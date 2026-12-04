@@ -738,15 +738,15 @@
       <!-- Incorporações do YouTube (Vídeo e Áudio) -->
       <div id="yt-embeds-container" class="media-section">
         <div class="media-label">
-          <span>🎬 VÍDEO DA REAÇÃO</span>
-          <span style="color:var(--cyan);">YOUTUBE EMBED</span>
+          <span>🎬 VÍDEO DA REAÇÃO (ÁUDIO PRINCIPAL 100%)</span>
+          <span style="color:var(--cyan);">VOL: 100%</span>
         </div>
         <div class="video-wrapper">
           <div id="yt-video-player"></div>
         </div>
 
         <div class="media-label">
-          <span>🎵 TRILHA SONORA (ÁUDIO)</span>
+          <span>🎵 MÚSICA DE FUNDO (VOL: 30%)</span>
           <span style="color:var(--emerald);">YOUTUBE AUDIO</span>
         </div>
         <div class="audio-wrapper">
@@ -1083,13 +1083,14 @@
           videoId: media.videoId,
           playerVars: {
             ...baseVars,
-            mute: 1,
+            mute: 0,
             controls: 1
           },
           events: {
             onReady: function(event) {
               applyIframeReferrerPolicy(event.target);
-              event.target.mute();
+              event.target.unMute();
+              event.target.setVolume(100);
               if (shouldAutoStart) {
                 event.target.playVideo();
               } else {
@@ -1113,7 +1114,7 @@
             onReady: function(event) {
               applyIframeReferrerPolicy(event.target);
               event.target.unMute();
-              event.target.setVolume(100);
+              event.target.setVolume(30);
               if (shouldAutoStart) {
                 event.target.playVideo();
               } else {
@@ -1133,7 +1134,7 @@
         const autoFlag = shouldAutoStart ? '1' : '0';
 
         videoMount.innerHTML = `<iframe
-          src="https://www.youtube.com/embed/${media.videoId}?autoplay=${autoFlag}&mute=1&playsinline=1&rel=0${originParam}"
+          src="https://www.youtube.com/embed/${media.videoId}?autoplay=${autoFlag}&mute=0&playsinline=1&rel=0${originParam}"
           title="Vídeo da Revelação"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -1160,13 +1161,14 @@
       let triggered = false;
       try {
         if (ytVideoPlayer && typeof ytVideoPlayer.playVideo === 'function') {
-          ytVideoPlayer.mute();
+          ytVideoPlayer.unMute();
+          ytVideoPlayer.setVolume(100);
           ytVideoPlayer.playVideo();
           triggered = true;
         }
         if (ytAudioPlayer && typeof ytAudioPlayer.playVideo === 'function') {
           ytAudioPlayer.unMute();
-          ytAudioPlayer.setVolume(100);
+          ytAudioPlayer.setVolume(30);
           ytAudioPlayer.playVideo();
           triggered = true;
         }
@@ -1175,7 +1177,7 @@
       if (!triggered) {
         createAndPreloadYouTubePlayers(activeMediaIds, true);
       }
-      showToast("Reproduzindo áudio e vídeo!");
+      showToast("Reproduzindo vídeo (100%) e música (30%)!");
     };
 
     // =========================================================
@@ -1357,12 +1359,13 @@
       } else {
         try {
           if (ytVideoPlayer && typeof ytVideoPlayer.playVideo === 'function') {
-            ytVideoPlayer.mute();
+            ytVideoPlayer.unMute();
+            ytVideoPlayer.setVolume(100);
             ytVideoPlayer.playVideo();
           }
           if (ytAudioPlayer && typeof ytAudioPlayer.playVideo === 'function') {
             ytAudioPlayer.unMute();
-            ytAudioPlayer.setVolume(100);
+            ytAudioPlayer.setVolume(30);
             ytAudioPlayer.playVideo();
           }
         } catch (e) {}
